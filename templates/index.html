@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto50 — топ-50 криптовалют по капитализации</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --fg:#e2e8f0; --muted:#94a3b8; --line:#334155;
+          --pos:#22c55e; --neg:#ef4444; --accent:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  header { padding:28px 24px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 8px; font-size:24px; }
+  .sub { color:var(--muted); font-size:14px; max-width:900px; }
+  main { padding:24px; max-width:1200px; margin:0 auto; }
+  .kpis { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px;
+         padding:12px 16px; min-width:150px; }
+  .kpi .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .kpi .value { font-size:20px; font-weight:600; margin-top:4px; }
+  /* таблица */
+  .tablewrap { overflow-x:auto; background:var(--card); border:1px solid var(--line);
+               border-radius:10px; margin-bottom:28px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:9px 11px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th { color:var(--muted); font-weight:600; position:sticky; top:0; background:var(--card); }
+  th:nth-child(2), th:nth-child(3), td:nth-child(2), td:nth-child(3) { text-align:left; }
+  tr:hover td { background:rgba(56,189,248,.06); }
+  .coin { display:flex; align-items:center; gap:8px; }
+  .coin img { width:22px; height:22px; border-radius:50%; }
+  .sym { color:var(--muted); font-size:12px; }
+  .pos { color:var(--pos); } .neg { color:var(--neg); } .muted { color:var(--muted); }
+  .rank { color:var(--muted); }
+  /* карточки */
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card h3 { margin:0 0 4px; font-size:18px; display:flex; align-items:center; gap:9px; }
+  .card h3 img { width:26px; height:26px; border-radius:50%; }
+  .card .sym { font-size:13px; }
+  .price { font-size:22px; font-weight:700; margin:6px 0 2px; }
+  .badges { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .badge { background:#0f172a; border:1px solid var(--line); color:var(--muted);
+           border-radius:999px; padding:2px 9px; font-size:11px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; margin-top:10px; font-size:13px; }
+  .grid .k { color:var(--muted); } .grid .v { text-align:right; }
+  .changes { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; font-size:12px; }
+  .desc { margin-top:12px; color:#cbd5e1; font-size:13px; border-top:1px solid var(--line); padding-top:10px;
+          max-height:150px; overflow:auto; white-space:pre-wrap; }
+  .links { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; }
+  .links a { color:var(--accent); text-decoration:none; font-size:12px;
+             border:1px solid var(--line); border-radius:8px; padding:3px 9px; }
+  .links a:hover { border-color:var(--accent); }
+  footer { color:var(--muted); font-size:12px; padding:24px; text-align:center; border-top:1px solid var(--line); margin-top:30px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Crypto50 — {{ count }} криптовалют по капитализации</h1>
+  <div class="sub">
+    Прототип для учебного задания по блокчейну. {{ selection }}
+    Валюта котировок: <b>{{ vs_currency|upper }}</b>.
+    Метрики: <b>{{ source }}</b>; описания/ссылки: CoinGecko + CoinPaprika; выгружены <b>{{ fetched_at }} UTC</b>. Описания — на английском (оригинал источника). Курсы и капитализация меняются в реальном времени.
+  </div>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Монет в топе</div><div class="value">{{ count }}</div></div>
+    <div class="kpi"><div class="label">Сумм. капитализация топ-50</div><div class="value">{{ total_cap }}</div></div>
+    <div class="kpi"><div class="label">Доля Bitcoin в топ-50</div><div class="value">{{ bitcoin_dominance_top50 }}</div></div>
+    <div class="kpi"><div class="label">Источник</div><div class="value" style="font-size:14px">CoinGecko</div></div>
+  </section>
+
+  <h2>Сводная таблица</h2>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Монета</th><th>Тикер</th>
+          <th>Цена</th><th>Δ 1ч</th><th>Δ 24ч</th><th>Δ 7д</th><th>Δ 30д</th><th>Δ 1г</th>
+          <th>Капитализация</th><th>Δ кап. 24ч</th><th>Объём 24ч</th>
+          <th>В обращении</th><th>Лимит</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in coins %}
+        <tr>
+          <td class="rank">{{ c.rank }}</td>
+          <td><div class="coin">{% if c.image %}<img src="{{ c.image }}" alt="">{% endif %}<span>{{ c.name }}</span></div></td>
+          <td><span class="sym">{{ c.symbol }}</span></td>
+          <td>{{ c.price }}</td>
+          <td class="{{ c.ch_1h_class }}">{{ c.ch_1h }}</td>
+          <td class="{{ c.ch_24h_class }}">{{ c.ch_24h }}</td>
+          <td class="{{ c.ch_7d_class }}">{{ c.ch_7d }}</td>
+          <td class="{{ c.ch_30d_class }}">{{ c.ch_30d }}</td>
+          <td class="{{ c.ch_1y_class }}">{{ c.ch_1y }}</td>
+          <td title="{{ c.market_cap_exact }}">{{ c.market_cap }}</td>
+          <td class="{{ c.market_cap_change_class }}">{{ c.market_cap_change_24h }}</td>
+          <td title="{{ c.volume_24h_exact }}">{{ c.volume_24h }}</td>
+          <td>{{ c.circulating_supply }}</td>
+          <td>{{ c.max_supply }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Подробные карточки</h2>
+  <section class="cards">
+    {% for c in coins %}
+    <article class="card" id="coin-{{ c.id }}">
+      <h3>
+        {% if c.image %}<img src="{{ c.image }}" alt="">{% endif %}
+        {{ c.name }} <span class="sym">{{ c.symbol }}</span>
+        <span class="badge">#{{ c.rank }}</span>
+      </h3>
+      <div class="price">{{ c.price }}</div>
+      <div class="changes">
+        <span class="{{ c.ch_1h_class }}">1ч {{ c.ch_1h }}</span>
+        <span class="{{ c.ch_24h_class }}">24ч {{ c.ch_24h }}</span>
+        <span class="{{ c.ch_7d_class }}">7д {{ c.ch_7d }}</span>
+        <span class="{{ c.ch_30d_class }}">30д {{ c.ch_30d }}</span>
+        <span class="{{ c.ch_1y_class }}">1г {{ c.ch_1y }}</span>
+      </div>
+
+      {% if c.categories %}
+      <div class="badges">
+        {% for cat in c.categories %}<span class="badge">{{ cat }}</span>{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="grid">
+        <div class="k">Рыночная капитализация</div><div class="v">{{ c.market_cap }}</div>
+        <div class="k">…точно</div><div class="v">{{ c.market_cap_exact }}</div>
+        <div class="k">Δ капитализации 24ч</div><div class="v {{ c.market_cap_change_class }}">{{ c.market_cap_change_24h }}</div>
+        <div class="k">Объём торгов 24ч</div><div class="v">{{ c.volume_24h }}</div>
+        <div class="k">Полностью разводнённая оценка (FDV)</div><div class="v">{{ c.fdv }}</div>
+        <div class="k">Total Value Locked (TVL)</div><div class="v">{{ c.tvl }}</div>
+        <div class="k">Объём/капитализация 24ч</div><div class="v">{{ c.vol_mcap_ratio }}</div>
+        <div class="k">Макс. за 24ч / мин. за 24ч</div><div class="v">{{ c.high_24h }} / {{ c.low_24h }}</div>
+        <div class="k">Исторический максимум (ATH)</div><div class="v">{{ c.ath }} <span class="muted">{{ c.ath_date }}</span></div>
+        <div class="k">От ATH</div><div class="v {{ c.ath_change_class }}">{{ c.ath_change }}</div>
+        <div class="k">Исторический минимум (ATL)</div><div class="v">{{ c.atl }} <span class="muted">{{ c.atl_date }}</span></div>
+        <div class="k">От ATL</div><div class="v {{ c.atl_change_class }}">{{ c.atl_change }}</div>
+        <div class="k">В обращении</div><div class="v">{{ c.circulating_supply }} {{ c.symbol }}</div>
+        <div class="k">Всего выпущено (total)</div><div class="v">{{ c.total_supply }}</div>
+        <div class="k">Макс. эмиссия</div><div class="v">{{ c.max_supply }}</div>
+        <div class="k">Выпущено % от лимита</div><div class="v">{{ c.pct_issued }}</div>
+        <div class="k">Дата запуска (genesis)</div><div class="v">{{ c.genesis_date }}</div>
+        <div class="k">Алгоритм</div><div class="v">{{ c.hashing_algorithm }}</div>
+        <div class="k">Время блока</div><div class="v">{{ c.block_time }}</div>
+        <div class="k">Блокчейн-сеть</div><div class="v">{{ c.asset_platform_id }}</div>
+        <div class="k">Рейтинг CoinGecko</div><div class="v">{{ c.coingecko_rank }} · score {{ c.coingecko_score }}</div>
+        <div class="k">В списках наблюдения</div><div class="v">{{ c.watchlist_users }}</div>
+        <div class="k">Настроение 👍/👎</div><div class="v">{{ c.sentiment_up }} / {{ c.sentiment_down }}</div>
+        <div class="k">Обновлено</div><div class="v">{{ c.last_updated }}</div>
+      </div>
+
+      {% if c.community_disp %}
+      <div class="desc"><b>Сообщество:</b><div class="grid" style="margin-top:6px">
+        {% for k,v in c.community_disp %}<div class="k">{{ k }}</div><div class="v">{{ v }}</div>{% endfor %}
+      </div></div>
+      {% endif %}
+
+      {% if c.developer_disp %}
+      <div class="desc"><b>Разработка (GitHub):</b><div class="grid" style="margin-top:6px">
+        {% for k,v in c.developer_disp %}<div class="k">{{ k }}</div><div class="v">{{ v }}</div>{% endfor %}
+      </div></div>
+      {% endif %}
+
+      {% if c.platforms %}
+      <div class="desc"><b>Сети/контракты:</b>
+        {% for chain, addr in c.platforms.items %}{{ chain }}: <code>{{ addr }}</code>{% if not forloop.last %}; {% endif %}{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="desc">{{ c.description }}</div>
+
+      <div class="links">
+        {% if c.links.homepage %}<a href="{{ c.links.homepage }}" target="_blank" rel="noopener">Сайт</a>{% endif %}
+        {% if c.links.whitepaper %}<a href="{{ c.links.whitepaper }}" target="_blank" rel="noopener">Whitepaper</a>{% endif %}
+        {% for b in c.links.blockchain_site %}<a href="{{ b }}" target="_blank" rel="noopener">Explorer</a>{% endfor %}
+        {% for g in c.links.github %}<a href="{{ g }}" target="_blank" rel="noopener">GitHub</a>{% endfor %}
+        {% if c.links.twitter %}<a href="{{ c.links.twitter }}" target="_blank" rel="noopener">Twitter/X</a>{% endif %}
+        {% if c.links.telegram %}<a href="{{ c.links.telegram }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+        {% if c.links.subreddit %}<a href="{{ c.links.subreddit }}" target="_blank" rel="noopener">Reddit</a>{% endif %}
+        {% if c.links.official_forum %}<a href="{{ c.links.official_forum }}" target="_blank" rel="noopener">Форум</a>{% endif %}
+        {% if c.links.announcement %}<a href="{{ c.links.announcement }}" target="_blank" rel="noopener">Анонс</a>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+</main>
+
+<footer>
+  Метрики: {{ source }}. Описания/ссылки: CoinGecko + CoinPaprika. Сгенерировано прототипом на Django. Информация носит справочный характер, не является инвестиционной рекомендацией.
+</footer>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "crypto50/wsgi.py", "use": "@vercel/python" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "crypto50/wsgi.py" }
+  ]
+}

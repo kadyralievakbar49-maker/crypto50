@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аналитические отчёты — топ-50 криптовалют</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --fg:#e2e8f0; --muted:#94a3b8; --line:#334155; --accent:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+  header { padding:26px 24px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 8px; font-size:23px; } h2 { font-size:19px; margin:22px 0 8px; }
+  h3 { font-size:15px; margin:14px 0 6px; color:var(--accent); }
+  .sub { color:var(--muted); font-size:13px; max-width:1000px; }
+  main { padding:24px; max-width:1100px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
+  th,td { border-bottom:1px solid var(--line); padding:5px 9px; text-align:left; }
+  th { color:var(--muted); }
+  ul { margin:6px 0; padding-left:18px; } li { margin:3px 0; }
+  .badge { display:inline-block; background:#0f172a; border:1px solid var(--line); color:var(--muted);
+           border-radius:999px; padding:2px 9px; font-size:11px; margin:2px 3px 2px 0; }
+  .price { font-size:20px; font-weight:700; }
+  a { color:var(--accent); }
+  .global { background:#0b1220; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📑 Аналитические отчёты по топ-50 криптовалютам</h1>
+  <div class="sub">
+    Реальные данные CoinGecko + CoinPaprika. Цифры — из источника; выводы помечены как анализ; неизвестное — явно.
+    Снимок: <b>{{ source_snapshot|slice:":19" }}</b>. Монет: <b>{{ count }}</b>. Сумм. капитализация топ-50: <b>${{ total_market_cap_usd|floatformat:0 }}</b>.
+    <b>Не инвестиционная рекомендация.</b> <a href="/">← сводная страница</a>
+  </div>
+</header>
+
+<main>
+  <section class="global">
+    <h2>От чего зависит цена криптовалюты (общая картина)</h2>
+    <p class="muted">Цена — равновесие спроса и предложения в моменте, не только фундаментал. {{ note }}</p>
+    <ol>
+      {% for d in universal_price_drivers %}<li>{{ d }}</li>{% endfor %}
+    </ol>
+    <p class="small muted">Дополнительно: макро (ставки, доллар, риск-аппетит, регулирование), Bitcoin-фактор (корреляция с BTC, доминирование),
+      ликвидность/структура рынка (спот, деривативы, фандинг, плечо/ликвидации, маркетмейкеры), предложение (эмиссия, разлоки, сжигание, стейкинг),
+      новости/события и сентимент. У разных типов монет драйверы разные — см. карточки.</p>
+  </section>
+
+  {% for r in reports %}
+  {% with f=r.facts %}
+  <article class="card">
+    <h2>{{ f.rank }}. {{ f.name }} ({{ f.symbol }}) — <span class="muted">{{ f.bucket }}</span></h2>
+    <div class="price">{{ f.price_usd }}</div>
+    <div class="muted small">
+      Капитализация <b>{{ f.market_cap_usd }}</b> ({{ f.market_cap_exact }}) · Δ кап 24ч {{ f.market_cap_change_24h }} ·
+      Объём 24ч {{ f.volume_24h_usd }} · FDV {{ f.fdv_usd }} · Обновлено {{ f.last_updated }}
+    </div>
+    <div>{% for cat in f.categories %}<span class="badge">{{ cat }}</span>{% endfor %}</div>
+
+    <h3>Что это такое</h3>
+    <p>{{ r.what_is_it }}</p>
+    <p class="small muted">Источник описания: {{ r.description_source }}</p>
+
+    <h3>Ключевые показатели</h3>
+    <table>
+      <tr><th>Показатель</th><th>Значение</th></tr>
+      <tr><td>Ранг</td><td>{{ f.rank }}</td></tr>
+      <tr><td>Цена</td><td>{{ f.price_usd }}</td></tr>
+      <tr><td>Капитализация</td><td>{{ f.market_cap_usd }} ({{ f.market_cap_exact }})</td></tr>
+      <tr><td>Объём 24ч</td><td>{{ f.volume_24h_usd }}</td></tr>
+      <tr><td>FDV</td><td>{{ f.fdv_usd }}</td></tr>
+      <tr><td>TVL</td><td>{{ f.tvl_usd }}</td></tr>
+      <tr><td>24ч high/low</td><td>{{ f.high_24h }} / {{ f.low_24h }}</td></tr>
+      <tr><td>ATH</td><td>{{ f.ath }} ({{ f.ath_date }}) · {{ f.ath_change }}</td></tr>
+      <tr><td>ATL</td><td>{{ f.atl }} ({{ f.atl_date }}) · {{ f.atl_change }}</td></tr>
+      <tr><td>В обращении</td><td>{{ f.circulating_supply }}</td></tr>
+      <tr><td>Total supply</td><td>{{ f.total_supply }}</td></tr>
+      <tr><td>Max supply</td><td>{{ f.max_supply }}</td></tr>
+      <tr><td>Выпущено % от лимита</td><td>{{ f.pct_issued }}</td></tr>
+      <tr><td>Дата генезиса</td><td>{{ f.genesis_date }}</td></tr>
+      <tr><td>Алгоритм / proof</td><td>{{ f.hashing_algorithm }} / {{ f.proof_type }}</td></tr>
+      <tr><td>Время блока</td><td>{{ f.block_time }}</td></tr>
+      <tr><td>Сеть</td><td>{{ f.network }}</td></tr>
+    </table>
+
+    <h3>Динамика и моментум</h3>
+    <p>Δ цены: <b>1ч {{ r.changes.1h }} · 24ч {{ r.changes.24h }} · 7д {{ r.changes.7d }} · 30д {{ r.changes.30d }} · 1г {{ r.changes.1y }}</b></p>
+    <p class="small muted">
+      {% if r.signals.drawdown_from_ath_pct != None %}просадка от ATH {{ r.signals.drawdown_from_ath_pct|floatformat:1 }}% · {% endif %}
+      {% if r.signals.liquidity_volume_to_cap != None %}объём/капитализация {{ r.signals.liquidity_volume_to_cap|floatformat:4 }} · {% endif %}
+      {% if r.signals.fdv_to_cap != None %}FDV/капитализация {{ r.signals.fdv_to_cap|floatformat:2 }} · {% endif %}
+      {% if r.signals.pct_supply_issued != None %}выпущено {{ r.signals.pct_supply_issued|floatformat:1 }}% · {% endif %}
+      лимит эмиссии: {% if r.signals.has_supply_cap %}есть{% else %}нет{% endif %}
+    </p>
+
+    <h3>От чего зависит цена</h3>
+    <p class="small muted">Анализ, не гарантия.</p>
+    <b>Универсальные драйверы:</b>
+    <ul>{% for x in r.price_drivers.universal %}<li>{{ x }}</li>{% endfor %}</ul>
+    <b>Специфика типа ({{ f.bucket }}):</b>
+    <ul>{% for x in r.price_drivers.by_type %}<li>{{ x }}</li>{% endfor %}</ul>
+    {% if r.price_drivers.data_derived %}
+    <b>Сигналы из данных этой монеты:</b>
+    <ul>{% for x in r.price_drivers.data_derived %}<li>{{ x }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <h3>Риски</h3>
+    <ul>{% for x in r.risks %}<li>{{ x }}</li>{% endfor %}</ul>
+
+    <h3>Что мы НЕ видим (нельзя утверждать)</h3>
+    <ul class="muted">{% for x in r.price_drivers.unknown %}<li>{{ x }}</li>{% endfor %}</ul>
+
+    <h3>Достоверность</h3>
+    <p class="small"><b>Измерено:</b> {{ r.confidence.measured }}<br><b>Анализ:</b> {{ r.confidence.inferred }}<br><b>Не видно:</b> {{ r.confidence.unknown }}</p>
+
+    {% if r.links_flat %}
+    <h3>Ссылки</h3>
+    <div class="small">
+      {% for link in r.links_flat %}<div>{{ link.label }}: <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.url }}</a></div>{% endfor %}
+    </div>
+    {% endif %}
+  </article>
+  {% endwith %}
+  {% endfor %}
+</main>
+</body>
+</html>
